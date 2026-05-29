@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Foto com Câmera Frontal</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #111827;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 22px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    video, canvas, img {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      background: #000;
+      margin-bottom: 16px;
+    }
+
+    button, a {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: bold;
+      margin: 8px 0;
+      text-align: center;
+      text-decoration: none;
+      box-sizing: border-box;
+    }
+
+    button {
+      background: #22c55e;
+      color: white;
+    }
+
+    button:disabled {
+      background: #6b7280;
+    }
+
+    a {
+      background: #2563eb;
+      color: white;
+      display: none;
+    }
+
+    #status {
+      font-size: 14px;
+      color: #d1d5db;
+      text-align: center;
+      max-width: 420px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Foto com Câmera Frontal</h1>
+
+  <video id="video" autoplay playsinline></video>
+
+  <button id="btnCamera">Abrir câmera frontal</button>
+  <button id="btnFoto" disabled>Tirar foto</button>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+  <img id="foto" alt="Foto capturada" style="display:none;" />
+
+  <a id="download" download="foto-camera-frontal.png">Baixar foto</a>
+
+  <p id="status">Toque em “Abrir câmera frontal” para iniciar.</p>
+
+  <script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const foto = document.getElementById("foto");
+    const download = document.getElementById("download");
+    const btnCamera = document.getElementById("btnCamera");
+    const btnFoto = document.getElementById("btnFoto");
+    const statusMsg = document.getElementById("status");
+
+    let stream = null;
+
+    async function abrirCameraFrontal() {
+      try {
+        if (stream) {
+          stream.getTracks().forEach(track => track.stop());
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: "user"
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        btnFoto.disabled = false;
+        statusMsg.textContent = "Câmera frontal ativa. Agora toque em “Tirar foto”.";
+      } catch (erro) {
+        console.error(erro);
+        statusMsg.textContent = "Não foi possível acessar a câmera. Verifique as permissões do navegador.";
+      }
+    }
+
+    function tirarFoto() {
+      const largura = video.videoWidth;
+      const altura = video.videoHeight;
+
+      if (!largura || !altura) {
+        statusMsg.textContent = "A câmera ainda não carregou completamente.";
+        return;
+      }
+
+      canvas.width = largura;
+      canvas.height = altura;
+
+      const ctx = canvas.getContext("2d");
+
+      // Espelha a imagem para ficar parecida com selfie.
+      ctx.translate(largura, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, largura, altura);
+
+      const imagem = canvas.toDataURL("image/png");
+      foto.src = imagem;
+      foto.style.display = "block";
+      download.href = imagem;
+      download.style.display = "block";
+
+      statusMsg.textContent = "Foto capturada com sucesso.";
+    }
+
+    btnCamera.addEventListener("click", abrirCameraFrontal);
+    btnFoto.addEventListener("click", tirarFoto);
+  </script>
+</body>
+</html>
